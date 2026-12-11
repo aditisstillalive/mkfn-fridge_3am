@@ -233,37 +233,43 @@ function eggChar(cx: number, cy: number, s: number, look: [number, number], mood
 function cartonScene() {
   // open lid leaning back against the wall
   fill(poly([[400, 200], [740, 200], [760, 306], [384, 306]]), C.cartonDark);
-  for (let k = 0; k < 5; k++) fill(ellipse(445 + k * 72, 250, 26, 18), C.carton, 0.7);
-  // five eggs in the carton, all looking at the runner below-right; one empty cup
-  const xs = [430, 500, 570, 640, 710];
-  xs.forEach((x, k) => {
-    if (k === 3) return;
-    eggChar(x, 268, 0.9, k < 3 ? [0.8, 0.6] : [-0.8, 0.6], k === 1 ? "scared" : "watch");
+  for (let k = 0; k < 6; k++) fill(ellipse(426 + k * 60, 250, 22, 16), C.carton, 0.7);
+  // six-cup carton: five inmates watching the runner, one empty cup where the rope is tied
+  CUPS.forEach((x, k) => {
+    if (k === EMPTY_CUP) return;
+    eggChar(x, 270, 0.82, [0.8, 0.6], k === 2 ? "scared" : "watch");
   });
   // carton tray with cups
-  fill(rrect(392, 318, 752, SHELF1 + 2, 10), C.carton);
-  for (let k = 0; k < 5; k++) fill(ellipse(430 + k * 70, 322, 30, 9), C.cartonDark);
-  fill(ellipse(640, 322, 30, 9), hex("#5e5040"));
+  fill(rrect(388, 318, 756, SHELF1 + 2, 10), C.carton);
+  for (const x of CUPS) fill(ellipse(x, 322, 26, 8), C.cartonDark);
+  fill(ellipse(CUPS[EMPTY_CUP], 322, 26, 8), hex("#5e5040"));
 }
+const CUPS = [422, 482, 542, 602, 662, 722];
+const EMPTY_CUP = 4;
 
 function sausageRope(): [number, number] {
   // links hang from the empty cup, over the shelf edge, down toward the runner
   const pts: [number, number][] = [];
-  const top: [number, number] = [640, 326];
-  const n = 5;
+  const top: [number, number] = [CUPS[EMPTY_CUP], 326];
+  const n = 3;
   for (let k = 0; k <= n; k++) {
     const t = k / n;
     pts.push([top[0] + (RUNNER.x + 4 - top[0]) * t + Math.sin(t * Math.PI) * 30, top[1] + (RUNNER.y - 100 - top[1]) * t]);
   }
-  // each link is a fat separate sausage with a pinched twist between links
+  // three distinct sausages (about 42x24 px each): each body stops short of the joint, leaving a
+  // visible gap where a thin pinched casing twist joins it to the next
+  const r = 12, gap = 4;
   for (let k = 0; k < n; k++) {
     const [ax, ay] = pts[k], [bx, by] = pts[k + 1];
-    const gx = (bx - ax) * 0.16, gy = (by - ay) * 0.16;
-    const link = seg(ax + gx, ay + gy, bx - gx, by - gy, 15);
-    outlined(link, C.sausage, 3);
-    fill(seg(ax + gx * 1.6 - 5, ay + gy * 1.6, bx - gx * 1.6 - 5, by - gy * 1.6, 4), C.sausageHi, 0.9);
+    const L = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / L, uy = (by - ay) / L;
+    const e = r + gap; // sausage capsule ends this far from each joint
+    const sx = ax + ux * e, sy = ay + uy * e, tx = bx - ux * e, ty = by - uy * e;
+    if (k > 0) outlined(seg(ax, ay, sx, sy, 2.2), hex("#a4492f"), 1.5); // twist out of the joint
+    if (k < n - 1) outlined(seg(tx, ty, bx, by, 2.2), hex("#a4492f"), 1.5);
+    outlined(seg(sx, sy, tx, ty, r), C.sausage, 3);
+    fill(seg(sx - uy * 4, sy + ux * 4 - 2, tx - uy * 4, ty + ux * 4 - 2, 3), C.sausageHi, 0.9);
   }
-  for (let k = 1; k < n; k++) outlined(circle(pts[k][0], pts[k][1], 5), hex("#7e3a20"), 2);
+  for (let k = 1; k < n; k++) outlined(ellipse(pts[k][0], pts[k][1], 4, 3), hex("#a4492f"), 1.5);
   return pts[n];
 }
 
@@ -291,22 +297,39 @@ function runner(rope: [number, number]) {
 function guard() {
   // milk carton guard, asleep on duty in the shadow, middle shelf left
   const x0 = 250, x1 = 370, top = 470, bot = SHELF2 + 6;
-  fill(poly([[x0, top + 40], [(x0 + x1) / 2, top], [x1, top + 40], [x1, bot], [x0, bot]]), C.milk);
-  fill(rrect(x0, top + 150, x1, top + 182, 0), C.milkBlue);
-  fill(rrect((x0 + x1) / 2 - 6, top - 14, (x0 + x1) / 2 + 6, top + 4, 2), C.milkBlue);
-  // police cap
-  fill(poly([[x0 - 6, top + 44], [x0 + 6, top + 6], [x1 - 6, top + 6], [x1 + 6, top + 44]]), C.cap);
-  fill(rrect(x0 - 14, top + 40, x1 + 14, top + 54, 6), hex("#111a38"));
-  fill(circle((x0 + x1) / 2, top + 24, 9), C.badge);
-  face((x0 + x1) / 2, top + 100, 1.3, [0, 0], "sleep");
-  fill(ellipse((x0 + x1) / 2, top + 126, 9, 4), C.ink); // snore mouth
+  const mid = (x0 + x1) / 2;
+  // gable-top carton: roof, spout and fold line stay visible
+  outlined(poly([[x0, top + 40], [mid, top], [x1, top + 40], [x1, bot], [x0, bot]]), C.milk, 3);
+  outlined(rrect(mid - 7, top - 16, mid + 7, top + 4, 2), C.milkBlue, 2.5);
+  fill(seg(x0, top + 40, x1, top + 40, 1.6), hex("#9aa7b8"));
+  // blue band lettered MILK, plus cow spots
+  fill(rrect(x0, top + 150, x1, top + 184, 0), C.milkBlue);
+  const L = (ax: number, ay: number, bx: number, by: number) => fill(seg(ax, ay, bx, by, 2.6), C.white);
+  const lx = mid - 38, ly0 = top + 158, ly1 = top + 176;
+  L(lx, ly1, lx, ly0); L(lx, ly0, lx + 7, ly0 + 9); L(lx + 7, ly0 + 9, lx + 14, ly0); L(lx + 14, ly0, lx + 14, ly1); // M
+  L(lx + 25, ly0, lx + 25, ly1); // I
+  L(lx + 36, ly0, lx + 36, ly1); L(lx + 36, ly1, lx + 48, ly1); // L
+  L(lx + 58, ly0, lx + 58, ly1); L(lx + 58, ly0 + 10, lx + 70, ly0); L(lx + 61, ly0 + 8, lx + 70, ly1); // K
+  for (const [sx, sy, rx, ry, a] of [[268, 532, 10, 7, 0.4], [356, 548, 8, 11, -0.3], [272, 676, 12, 8, 0.2], [348, 684, 9, 7, -0.5]]) {
+    fill(ellipse(sx, sy, rx, ry, a), hex("#2a2a30"));
+  }
+  // small police cap tilted onto the left roof slope, so the gable peak and spout show
+  const rot = (pts: number[][], cx: number, cy: number, a: number) =>
+    pts.map(([x, y]) => [cx + (x - cx) * Math.cos(a) - (y - cy) * Math.sin(a), cy + (x - cx) * Math.sin(a) + (y - cy) * Math.cos(a)]);
+  const ccx = x0 + 24, ccy = top + 20, tilt = -0.42;
+  outlined(poly(rot([[ccx - 28, ccy + 8], [ccx - 22, ccy - 18], [ccx + 22, ccy - 18], [ccx + 28, ccy + 8]], ccx, ccy, tilt)), C.cap, 2);
+  outlined(poly(rot([[ccx - 36, ccy + 6], [ccx + 36, ccy + 6], [ccx + 36, ccy + 15], [ccx - 36, ccy + 15]], ccx, ccy, tilt)), hex("#111a38"), 2);
+  const [bx0, by0] = rot([[ccx, ccy - 6]], ccx, ccy, tilt)[0];
+  fill(circle(bx0, by0, 6), C.badge);
+  face(mid, top + 100, 1.3, [0, 0], "sleep");
+  fill(ellipse(mid, top + 126, 9, 4), C.ink); // snore mouth
   // Z z z drifting up
   const z = (x: number, y: number, s: number) => {
     fill(seg(x, y, x + s, y, s * 0.12), hex("#8aa0c8"));
     fill(seg(x + s, y, x, y + s, s * 0.12), hex("#8aa0c8"));
     fill(seg(x, y + s, x + s, y + s, s * 0.12), hex("#8aa0c8"));
   };
-  z(386, 430, 30); z(420, 392, 22); z(446, 364, 16);
+  z(378, 450, 28); z(412, 424, 20); z(440, 408, 14); // kept below shelf 1's front edge (y 402)
 }
 
 function crisper() {
@@ -326,12 +349,6 @@ function crisper() {
 }
 
 function props() {
-  // accomplice: an inmate egg that already made it, peeking from behind the pickle jar and
-  // beckoning the runner over (drawn first so the jar hides half of it)
-  const ax = 790, ay = 620;
-  outlined(seg(ax - 30, ay - 10, ax - 66, ay - 50, 5), C.egg, 3);
-  outlined(circle(ax - 68, ay - 54, 8), C.egg, 3);
-  eggChar(ax, ay, 0.95, [-0.9, -0.3], "watch");
   // pickle jar on the middle shelf right, with pickles floating inside
   outlined(rrect(800, 560, 910, SHELF2 + 6, 16), hex("#9fc06a"), 3);
   for (const [px0, py0, a] of [[828, 630, 0.3], [870, 610, -0.2], [850, 668, 0.1], [884, 662, -0.4]]) {
