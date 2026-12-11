@@ -253,7 +253,7 @@ function sausageRope(): [number, number] {
   const n = 5;
   for (let k = 0; k <= n; k++) {
     const t = k / n;
-    pts.push([top[0] + (RUNNER.x + 4 - top[0]) * t + Math.sin(t * Math.PI) * 30, top[1] + (RUNNER.y - 70 - top[1]) * t]);
+    pts.push([top[0] + (RUNNER.x + 4 - top[0]) * t + Math.sin(t * Math.PI) * 30, top[1] + (RUNNER.y - 100 - top[1]) * t]);
   }
   // each link is a fat separate sausage with a pinched twist between links
   for (let k = 0; k < n; k++) {
@@ -269,6 +269,9 @@ function sausageRope(): [number, number] {
 
 function runner(rope: [number, number]) {
   const { x, y } = RUNNER;
+  // cast shadow on the back wall, thrown down-right along the beam
+  fill(egg(x + 34, y + 44, 46, 62, 60), hex("#3a3a44"), 0.28);
+  fill(seg(x + 34, y - 10, rope[0] + 34, rope[1] + 40, 8), hex("#3a3a44"), 0.2);
   // legs dangling, arms up gripping the last sausage link
   outlined(seg(x - 16, y + 44, x - 28, y + 96, 5), C.egg, 3);
   outlined(seg(x + 16, y + 44, x + 32, y + 92, 5), C.egg, 3);
@@ -323,9 +326,19 @@ function crisper() {
 }
 
 function props() {
-  // pickle jar on the middle shelf right, background prop
-  fill(rrect(800, 560, 900, SHELF2 + 6, 16), C.jar, 0.85);
-  fill(rrect(806, 540, 894, 566, 6), C.lid);
+  // accomplice: an inmate egg that already made it, peeking from behind the pickle jar and
+  // beckoning the runner over (drawn first so the jar hides half of it)
+  const ax = 790, ay = 620;
+  outlined(seg(ax - 30, ay - 10, ax - 66, ay - 50, 5), C.egg, 3);
+  outlined(circle(ax - 68, ay - 54, 8), C.egg, 3);
+  eggChar(ax, ay, 0.95, [-0.9, -0.3], "watch");
+  // pickle jar on the middle shelf right, with pickles floating inside
+  outlined(rrect(800, 560, 910, SHELF2 + 6, 16), hex("#9fc06a"), 3);
+  for (const [px0, py0, a] of [[828, 630, 0.3], [870, 610, -0.2], [850, 668, 0.1], [884, 662, -0.4]]) {
+    fill(seg(px0 - Math.sin(a) * 22, py0 - Math.cos(a) * 22, px0 + Math.sin(a) * 22, py0 + Math.cos(a) * 22, 11), C.jar);
+  }
+  fill(rrect(812, 576, 826, 690, 6), hex("#e6f5cc"), 0.45);
+  outlined(rrect(806, 538, 904, 566, 6), C.lid, 3);
   // butter dish on the top shelf left
   fill(rrect(250, 316, 350, SHELF1 + 2, 8), hex("#f3d36b"));
   fill(rrect(240, 340, 360, SHELF1 + 4, 6), hex("#e5e9ef"));
